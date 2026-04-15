@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cameron Glen · ALTA Availability Tracker</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --green:        #1e5631;
+      --green-mid:    #2e7d46;
+      --green-light:  #4caf6f;
+      --green-bg:     #f0f7f2;
+      --available:    #16a34a;
+      --avail-bg:     #dcfce7;
+      --unavailable:  #dc2626;
+      --unavail-bg:   #fee2e2;
+      --maybe:        #d97706;
+      --maybe-bg:     #fef3c7;
+      --blue:         #1d4ed8;
+      --blue-bg:      #dbeafe;
+      --border:       #e2e8f0;
+      --text:         #1a2e1a;
+      --muted:        #64748b;
+      --card:         #ffffff;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--green-bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(160deg, #0f2f1a 0%, var(--green) 50%, #0f2f1a 100%);
+      color: white;
+      padding: 2.5rem 1.5rem 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(255,255,255,0.02) 0px,
+        rgba(255,255,255,0.02) 1px,
+        transparent 1px,
+        transparent 40px
+      );
+    }
+
+    .alta-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 20px;
+      padding: 0.3rem 1rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.8rem;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: rgba(255,255,255,0.75);
+      margin-top: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    .header-rule { color: rgba(255,255,255,0.3); margin: 0 0.5rem; }
+
+    /* ── LAYOUT ── */
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+
+    section { margin-bottom: 3.5rem; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .section-header h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .section-header .divider {
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(to right, var(--green), transparent);
+    }
+
+    /* ── SCHEDULE CARDS ── */
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .match-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 1.1rem 1.1rem 1rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.05);
+      border-top: 4px solid var(--green-mid);
+      transition: transform 0.18s, box-shadow 0.18s;
+      cursor: default;
+    }
+
+    .match-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12), 0 8px 24px rgba(0,0,0,0.08);
+    }
+
+    .match-card.away { border-top-color: var(--blue); }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.6rem;
+    }
+
+    .match-num {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .ha-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: 20px;
+    }
+
+    .ha-home { background: var(--avail-bg); color: var(--available); }
+    .ha-away { background: var(--blue-bg);  color: var(--blue); }
+
+    .card-opponent {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .card-date {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.9rem;
+    }
+
+    .avail-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .avail-bar {
+      height: 7px;
+      background: #e9f0ed;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .avail-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+
+    .avail-count-row {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .mini-badge {
+      font-size: 0.68rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .mb-avail   { background: var(--avail-bg);  color: var(--available); }
+    .mb-maybe   { background: var(--maybe-bg);  color: var(--maybe); }
+    .mb-no      { background: var(--unavail-bg); color: var(--unavailable); }
+    .mb-none    { background: #f1f5f9; color: var(--muted); }
+
+    /* ── FORM CARD ── */
+    .form-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+    }
+
+    .picker-row {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+
+    .picker-row label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    select {
+      padding: 0.55rem 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: white;
+      color: var(--text);
+      min-width: 200px;
+    }
+
+    select:focus { outline: none; border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(46,125,70,0.15); }
+
+    .save-btn {
+      padding: 0.55rem 1.5rem;
+      background: var(--green);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      letter-spacing: 0.01em;
+    }
+
+    .save-btn:hover  { background: var(--green-mid); }
+    .save-btn:active { transform: scale(0.97); }
+
+    .avail-rows { display: flex; flex-direction: column; gap: 0.65rem; }
+
+    .avail-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.85rem 1rem;
+      background: #f8fbf9;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      transition: border-color 0.15s;
+    }
+
+    .avail-row:hover { border-color: var(--border); }
+
+    .row-left .row-title {
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .row-left .row-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.1rem;
+    }
+
+    .toggle-group { display: flex; gap: 0.4rem; }
+
+    .tgl {
+      padding: 0.4rem 0.85rem;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      background: white;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .tgl:hover { border-color: #94a3b8; }
+
+    .tgl.yes.active   { background: var(--avail-bg);  border-color: var(--available);  color: var(--available); }
+    .tgl.no.active    { background: var(--unavail-bg); border-color: var(--unavailable); color: var(--unavailable); }
+    .tgl.maybe.active { background: var(--maybe-bg);  border-color: var(--maybe);  color: var(--maybe); }
+
+    .empty-hint {
+      text-align: center;
+      padding: 2.5rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* ── SUMMARY TABLE ── */
+    .summary-wrap { overflow-x: auto; border-radius: 14px; box-shadow: 0 2px 16px rgba(0,0,0,0.07); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      font-size: 0.82rem;
+    }
+
+    thead tr { background: var(--green); color: white; }
+
+    th {
+      padding: 0.7rem 0.5rem;
+      text-align: center;
+      font-weight: 600;
+      white-space: nowrap;
+      font-size: 0.78rem;
+    }
+
+    th:first-child { text-align: left; padding-left: 1rem; min-width: 140px; }
+
+    th .th-top  { font-size: 0.76rem; }
+    th .th-sub  { font-size: 0.65rem; font-weight: 400; opacity: 0.85; }
+    th .th-ha   { font-size: 0.6rem; opacity: 0.7; }
+
+    td {
+      padding: 0.55rem 0.4rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td:first-child { text-align: left; padding-left: 1rem; font-weight: 500; }
+
+    tbody tr:hover td { background: #f8fbf9; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .status-cell {
+      width: 30px;
+      height: 28px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .sc-avail  { background: var(--avail-bg);  color: var(--available); }
+    .sc-no     { background: var(--unavail-bg); color: var(--unavailable); }
+    .sc-maybe  { background: var(--maybe-bg);  color: var(--maybe); }
+    .sc-none   { background: #f1f5f9; color: #cbd5e1; }
+
+    .count-row td {
+      font-size: 0.85rem;
+      font-weight: 800;
+      border-top: 2px solid var(--border);
+    }
+
+    .count-row td:first-child { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+
+    .cnt-ok  { background: var(--avail-bg);  color: var(--available); }
+    .cnt-warn { background: var(--maybe-bg); color: var(--maybe); }
+    .cnt-low  { background: var(--unavail-bg); color: var(--unavailable); }
+    .cnt-none { background: #f8fafc; color: var(--muted); }
+
+    .need-label {
+      font-size: 0.65rem;
+      font-weight: 500;
+      display: block;
+      margin-top: 1px;
+      opacity: 0.8;
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--green);
+      color: white;
+      padding: 0.75rem 1.4rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── LEGEND ── */
+    .legend {
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      align-items: center;
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 0.35rem; }
+    .legend-dot  { width: 10px; height: 10px; border-radius: 3px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      header h1 { font-size: 1.7rem; }
+      .form-card { padding: 1.25rem; }
+      .avail-row { grid-template-columns: 1fr; gap: 0.6rem; }
+      .toggle-group { flex-wrap: wrap; }
+      .tgl { padding: 0.4rem 0.7rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────────────────────────── -->
+<header>
+  <div class="alta-badge">ALTA · Atlanta Lawn Tennis Association</div>
+  <h1>Cameron Glen</h1>
+  <p>2026 Season &nbsp;<span class="header-rule">|</span>&nbsp; Team Availability Tracker</p>
+</header>
+
+<!-- ── MAIN ───────────────────────────────────────────────── -->
+<main>
+
+  <!-- SCHEDULE -->
+  <section>
+    <div class="section-header">
+      <h2>Season Schedule</h2>
+      <div class="divider"></div>
+    </div>
+    <div class="schedule-grid" id="scheduleGrid"></div>
+  </section>
+
+  <!-- AVAILABILITY FORM -->
+  <section>
+    <div class="section-header">
+      <h2>Update My Availability</h2>
+      <div class="divider"></div>
+    </div>
+    <div class="form-card">
+      <div class="picker-row">
+        <label for="playerSelect">Your Name:</label>
+        <select id="playerSelect">
+          <option value="">— Select your name —</option>
+        </select>
+        <button class="save-btn" onclick="saveAvailability()">Save</button>
+      </div>
+      <div id="availabilityRows"><p class="empty-hint">Select your name above to mark your availability for each match.</p></div>
+    </div>
+  </section>
+
+  <!-- TEAM SUMMARY -->
+  <section>
+    <div class="section-header">
+      <h2>Team Summary</h2>
+      <div class="divider"></div>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot" style="background:var(--avail-bg);border:1.5px solid var(--available)"></span> Available</span>
+      <span class="legend-item"><span class="legend-dot" style="background:var(--unavail-bg);border:1.5px solid var(--unavailable)"></span> Unavailable</span>
+      <span class="legend-item"><span class="legend-dot" style="background:var(--maybe-bg);border:1.5px solid var(--maybe)"></span> Maybe</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#f1f5f9;border:1.5px solid #cbd5e1"></span> Not set</span>
+      <span style="margin-left:auto">Bottom row: confirmed available count (need ≥ 10)</span>
+    </div>
+    <div class="summary-wrap">
+      <table>
+        <thead id="summaryHead"></thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- ── SCRIPT ─────────────────────────────────────────────── -->
+<script>
+  /* ─── DATA ─── */
+  const PLAYERS = [
+    "Don (Captain)", "Kent", "Steve", "Darryn", "Carlos", "Barry",
+    "Max", "Dimitri", "George", "Buddy", "Rex", "Aviral"
+  ];
+
+  const MATCHES = [
+    { label: "Apr 18", full: "Sat, Apr 18, 2026", opponent: "Midtown",      home: true  },
+    { label: "Apr 25", full: "Sat, Apr 25, 2026", opponent: "Uptown",        home: false },
+    { label: "May 2",  full: "Sat, May 2, 2026",  opponent: "Downtown",      home: true  },
+    { label: "May 9",  full: "Sat, May 9, 2026",  opponent: "Buckhead",      home: false },
+    { label: "May 16", full: "Sat, May 16, 2026", opponent: "Brookhaven",    home: true  },
+    { label: "May 23", full: "Sat, May 23, 2026", opponent: "Dunwoody",      home: false },
+    { label: "May 30", full: "Sat, May 30, 2026", opponent: "Sandy Springs", home: true  },
+    { label: "Jun 6",  full: "Sat, Jun 6, 2026",  opponent: "East Cobb",     home: false },
+    { label: "Jun 13", full: "Sat, Jun 13, 2026", opponent: "Marietta",      home: true  },
+    { label: "Jun 20", full: "Sat, Jun 20, 2026", opponent: "Smyrna",        home: false },
+  ];
+
+  const STORAGE_KEY  = "cameronGlen_avail_2026";
+  const PLAYER_KEY   = "cameronGlen_lastPlayer";
+
+  /* ─── STORAGE HELPERS ─── */
+  function load()      { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; } }
+  function persist(d)  { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+  function counts(data, mi) {
+    let a = 0, n = 0, u = 0, blank = 0;
+    PLAYERS.forEach(p => {
+      const s = (data[p] || {})[mi];
+      if      (s === "yes")   a++;
+      else if (s === "no")    u++;
+      else if (s === "maybe") n++;
+      else                    blank++;
+    });
+    return { avail: a, unavail: u, maybe: n, none: blank };
+  }
+
+  /* ─── SCHEDULE CARDS ─── */
+  function renderSchedule() {
+    const data = loadData();
+    const grid = document.getElementById("scheduleGrid");
+    grid.innerHTML = MATCHES.map((m, i) => {
+      const c   = counts(data, i);
+      const pct = Math.min((c.avail / 12) * 100, 100);
+      const fillColor = c.avail >= 10 ? "var(--available)" : c.avail >= 7 ? "var(--maybe)" : "var(--unavailable)";
+      return `
+        <div class="match-card ${m.home ? "" : "away"}">
+          <div class="card-top">
+            <span class="match-num">Match ${i + 1}</span>
+            <span class="ha-badge ${m.home ? "ha-home" : "ha-away"}">${m.home ? "🏠 Home" : "✈️ Away"}</span>
+          </div>
+          <div class="card-opponent">vs ${m.opponent}</div>
+          <div class="card-date">${m.full}</div>
+          <div class="avail-bar-label">
+            <span>Availability</span>
+            <span>${c.avail} / 12</span>
+          </div>
+          <div class="avail-bar"><div class="avail-fill" style="width:${pct}%;background:${fillColor}"></div></div>
+          <div class="avail-count-row">
+            <span class="mini-badge mb-avail"  title="Available">✓ ${c.avail}</span>
+            <span class="mini-badge mb-maybe"  title="Maybe">? ${c.maybe}</span>
+            <span class="mini-badge mb-no"     title="Unavailable">✗ ${c.unavail}</span>
+            ${c.none ? `<span class="mini-badge mb-none" title="Not set">· ${c.none}</span>` : ""}
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  /* ─── AVAILABILITY FORM ─── */
+  function renderForm() {
+    const player = document.getElementById("playerSelect").value;
+    const container = document.getElementById("availabilityRows");
+    if (!player) {
+      container.innerHTML = `<p class="empty-hint">Select your name above to mark your availability for each match.</p>`;
+      return;
+    }
+    const data   = loadData();
+    const pData  = data[player] || {};
+    container.innerHTML = `<div class="avail-rows">${
+      MATCHES.map((m, i) => {
+        const s = pData[i] || "";
+        return `
+          <div class="avail-row">
+            <div class="row-left">
+              <div class="row-title">Match ${i+1} &nbsp;·&nbsp; vs ${m.opponent}</div>
+              <div class="row-sub">${m.full} &nbsp;·&nbsp; ${m.home ? "🏠 Home" : "✈️ Away"}</div>
+            </div>
+            <div class="toggle-group">
+              <button class="tgl yes   ${s === 'yes'   ? 'active' : ''}" onclick="setStatus('${escHtml(player)}',${i},'yes')">✓&nbsp;Yes</button>
+              <button class="tgl maybe ${s === 'maybe' ? 'active' : ''}" onclick="setStatus('${escHtml(player)}',${i},'maybe')">?&nbsp;Maybe</button>
+              <button class="tgl no    ${s === 'no'    ? 'active' : ''}" onclick="setStatus('${escHtml(player)}',${i},'no')">✗&nbsp;No</button>
+            </div>
+          </div>`;
+      }).join("")
+    }</div>`;
+  }
+
+  function escHtml(s) { return s.replace(/'/g, "\\'"); }
+
+  function setStatus(player, mi, status) {
+    const data = load();
+    if (!data[player]) data[player] = {};
+    data[player][mi] = status;
+    persist(data);
+    renderForm();
+    renderSchedule();
+    renderSummary();
+  }
+
+  function loadData() { return load(); }
+
+  function saveAvailability() {
+    const player = document.getElementById("playerSelect").value;
+    if (!player) { showToast("Please select your name first."); return; }
+    showToast(`Saved for ${player}!`);
+  }
+
+  /* ─── SUMMARY TABLE ─── */
+  function renderSummary() {
+    const data = load();
+
+    // Header
+    document.getElementById("summaryHead").innerHTML = `
+      <tr>
+        <th>Player</th>
+        ${MATCHES.map((m, i) => `
+          <th>
+            <div class="th-top">M${i+1}</div>
+            <div class="th-sub">${m.opponent}</div>
+            <div class="th-ha">${m.home ? "🏠" : "✈️"} ${m.label}</div>
+          </th>`).join("")}
+      </tr>`;
+
+    // Player rows
+    const playerRows = PLAYERS.map(p => {
+      const pd = data[p] || {};
+      const cells = MATCHES.map((_, i) => {
+        const s = pd[i];
+        if (s === "yes")   return `<td><span class="status-cell sc-avail"  title="Available">✓</span></td>`;
+        if (s === "no")    return `<td><span class="status-cell sc-no"     title="Unavailable">✗</span></td>`;
+        if (s === "maybe") return `<td><span class="status-cell sc-maybe"  title="Maybe">?</span></td>`;
+        return             `<td><span class="status-cell sc-none"   title="Not set">·</span></td>`;
+      }).join("");
+      return `<tr><td>${p}</td>${cells}</tr>`;
+    }).join("");
+
+    // Count row
+    const countCells = MATCHES.map((_, i) => {
+      const c   = counts(data, i);
+      const cls = c.avail >= 10 ? "cnt-ok" : c.avail >= 7 ? "cnt-warn" : c.avail > 0 ? "cnt-low" : "cnt-none";
+      return `<td class="${cls}">${c.avail}<span class="need-label">${c.avail >= 10 ? "Ready ✓" : `Need ${10 - c.avail} more`}</span></td>`;
+    }).join("");
+
+    document.getElementById("summaryBody").innerHTML =
+      playerRows + `<tr class="count-row"><td>Confirmed (✓)</td>${countCells}</tr>`;
+  }
+
+  /* ─── TOAST ─── */
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3000);
+  }
+
+  /* ─── INIT ─── */
+  (function init() {
+    const sel = document.getElementById("playerSelect");
+    PLAYERS.forEach(p => {
+      const o = document.createElement("option");
+      o.value = o.textContent = p;
+      sel.appendChild(o);
+    });
+
+    const last = localStorage.getItem(PLAYER_KEY);
+    if (last && PLAYERS.includes(last)) sel.value = last;
+
+    sel.addEventListener("change", () => {
+      localStorage.setItem(PLAYER_KEY, sel.value);
+      renderForm();
+    });
+
+    renderSchedule();
+    renderForm();
+    renderSummary();
+  })();
+</script>
+
+</body>
+</html>
