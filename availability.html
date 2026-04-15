@@ -392,6 +392,184 @@
       opacity: 0.8;
     }
 
+    /* ── SCORES ── */
+    .season-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .strip-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 1.2rem 1rem;
+      text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+
+    .strip-val {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--green);
+      line-height: 1;
+    }
+
+    .strip-label {
+      font-size: 0.73rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 0.3rem;
+    }
+
+    .score-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .score-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 1.1rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      border-top: 4px solid #e2e8f0;
+    }
+
+    .score-card.result-win  { border-top-color: var(--available); }
+    .score-card.result-loss { border-top-color: var(--unavailable); }
+    .score-card.result-tie  { border-top-color: var(--maybe); }
+
+    .sc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.8rem;
+    }
+
+    .sc-match-info .sc-num   { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .sc-match-info .sc-opp   { font-size: 1rem; font-weight: 700; }
+    .sc-match-info .sc-date  { font-size: 0.73rem; color: var(--muted); }
+
+    .sc-score-badge {
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1;
+      text-align: right;
+    }
+
+    .sc-score-badge .sc-result-label {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-top: 2px;
+    }
+
+    .badge-win  { color: var(--available); }
+    .badge-loss { color: var(--unavailable); }
+    .badge-tie  { color: var(--maybe); }
+    .badge-pending { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+
+    .courts-row {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .court-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .court-btn {
+      flex: 1;
+      min-width: 42px;
+      padding: 0.45rem 0.3rem;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: white;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .court-btn:hover { border-color: #94a3b8; }
+    .court-btn.win  { background: var(--avail-bg);  border-color: var(--available);  color: var(--available); }
+    .court-btn.loss { background: var(--unavail-bg); border-color: var(--unavailable); color: var(--unavailable); }
+
+    /* bar chart */
+    .chart-wrap {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+
+    .chart-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 1.2rem;
+    }
+
+    .chart-bars {
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-end;
+      height: 100px;
+    }
+
+    .chart-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .chart-pt-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text);
+      min-height: 1rem;
+    }
+
+    .chart-bar-wrap {
+      width: 100%;
+      height: 80px;
+      background: #f1f5f9;
+      border-radius: 6px 6px 0 0;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .chart-bar {
+      width: 100%;
+      border-radius: 6px 6px 0 0;
+      transition: height 0.5s ease;
+    }
+
+    .chart-opp-label {
+      font-size: 0.6rem;
+      color: var(--muted);
+      text-align: center;
+      word-break: break-word;
+      line-height: 1.2;
+    }
+
     /* ── TOAST ── */
     .toast {
       position: fixed;
@@ -494,6 +672,43 @@
         <thead id="summaryHead"></thead>
         <tbody id="summaryBody"></tbody>
       </table>
+    </div>
+  </section>
+
+  <!-- SEASON SCORES -->
+  <section>
+    <div class="section-header">
+      <h2>Season Scores</h2>
+      <div class="divider"></div>
+    </div>
+
+    <!-- totals strip -->
+    <div class="season-strip">
+      <div class="strip-card">
+        <div class="strip-val" id="statPoints">0</div>
+        <div class="strip-label">Total Points</div>
+      </div>
+      <div class="strip-card">
+        <div class="strip-val" id="statMaxPoints">0</div>
+        <div class="strip-label">Points Possible</div>
+      </div>
+      <div class="strip-card">
+        <div class="strip-val" id="statRecord">—</div>
+        <div class="strip-label">Match Record (W–L)</div>
+      </div>
+      <div class="strip-card">
+        <div class="strip-val" id="statAvg">—</div>
+        <div class="strip-label">Avg Pts / Match</div>
+      </div>
+    </div>
+
+    <!-- per-match score cards -->
+    <div class="score-cards" id="scoreCards"></div>
+
+    <!-- bar chart -->
+    <div class="chart-wrap">
+      <div class="chart-title">Points per Match</div>
+      <div class="chart-bars" id="chartBars"></div>
     </div>
   </section>
 
@@ -691,7 +906,109 @@
     renderSchedule();
     renderForm();
     renderSummary();
+    renderScores();
   })();
+
+  /* ─── SCORES ─── */
+  const SCORES_KEY = "cameronGlen_scores_2026";
+
+  function loadScores() {
+    try { return JSON.parse(localStorage.getItem(SCORES_KEY)) || {}; } catch { return {}; }
+  }
+  function persistScores(d) { localStorage.setItem(SCORES_KEY, JSON.stringify(d)); }
+
+  function toggleCourt(mi, ci) {
+    const data = loadScores();
+    if (!data[mi]) data[mi] = [null, null, null, null, null];
+    const cur = data[mi][ci];
+    data[mi][ci] = cur === null ? "W" : cur === "W" ? "L" : null;
+    persistScores(data);
+    renderScores();
+  }
+
+  function matchSummary(courts) {
+    if (!courts) return { pts: 0, possible: 0, wins: 0, losses: 0, played: false };
+    const played = courts.some(c => c !== null);
+    const wins   = courts.filter(c => c === "W").length;
+    const losses = courts.filter(c => c === "L").length;
+    const possible = courts.filter(c => c !== null).length;
+    return { pts: wins, possible, wins, losses, played };
+  }
+
+  function renderScores() {
+    const data = loadScores();
+
+    /* ── season totals ── */
+    let totalPts = 0, totalPossible = 0, matchWins = 0, matchLosses = 0, matchesPlayed = 0;
+    MATCHES.forEach((_, i) => {
+      const s = matchSummary(data[i]);
+      if (s.played) {
+        totalPts      += s.pts;
+        totalPossible += 5;
+        matchesPlayed++;
+        if (s.wins > s.losses)       matchWins++;
+        else if (s.losses > s.wins)  matchLosses++;
+      }
+    });
+
+    document.getElementById("statPoints").textContent    = totalPts;
+    document.getElementById("statMaxPoints").textContent = totalPossible || "—";
+    document.getElementById("statRecord").textContent    = matchesPlayed ? `${matchWins}–${matchLosses}` : "—";
+    document.getElementById("statAvg").textContent       = matchesPlayed ? (totalPts / matchesPlayed).toFixed(1) : "—";
+
+    /* ── score cards ── */
+    document.getElementById("scoreCards").innerHTML = MATCHES.map((m, i) => {
+      const courts = data[i] || [null, null, null, null, null];
+      const s = matchSummary(courts);
+      let resultClass = "", badgeClass = "badge-pending", scoreText = "Pending", resultLabel = "";
+      if (s.played) {
+        if (s.wins > s.losses)      { resultClass = "result-win";  badgeClass = "badge-win";  scoreText = `${s.wins}–${s.losses}`; resultLabel = "WIN"; }
+        else if (s.losses > s.wins) { resultClass = "result-loss"; badgeClass = "badge-loss"; scoreText = `${s.wins}–${s.losses}`; resultLabel = "LOSS"; }
+        else                        { resultClass = "result-tie";  badgeClass = "badge-tie";  scoreText = `${s.wins}–${s.losses}`; resultLabel = "TIE"; }
+      }
+
+      const courtBtns = courts.map((c, ci) => {
+        const cls = c === "W" ? "win" : c === "L" ? "loss" : "";
+        const lbl = c === "W" ? "W" : c === "L" ? "L" : `C${ci+1}`;
+        return `<button class="court-btn ${cls}" onclick="toggleCourt(${i},${ci})" title="Court ${ci+1}">${lbl}</button>`;
+      }).join("");
+
+      return `
+        <div class="score-card ${resultClass}">
+          <div class="sc-header">
+            <div class="sc-match-info">
+              <div class="sc-num">Match ${i+1} · ${m.home ? "🏠 Home" : "✈️ Away"}</div>
+              <div class="sc-opp">vs ${m.opponent}</div>
+              <div class="sc-date">${m.full}</div>
+            </div>
+            <div class="sc-score-badge ${badgeClass}">
+              ${scoreText}
+              ${resultLabel ? `<span class="sc-result-label">${resultLabel}</span>` : ""}
+            </div>
+          </div>
+          <div class="court-label">Courts (tap to cycle: blank → W → L → blank)</div>
+          <div class="courts-row">${courtBtns}</div>
+        </div>`;
+    }).join("");
+
+    /* ── bar chart ── */
+    document.getElementById("chartBars").innerHTML = MATCHES.map((m, i) => {
+      const s   = matchSummary(data[i]);
+      const pct = s.played ? (s.pts / 5) * 100 : 0;
+      const clr = !s.played ? "#e2e8f0"
+                : s.pts >= 4 ? "var(--available)"
+                : s.pts >= 3 ? "var(--maybe)"
+                : "var(--unavailable)";
+      return `
+        <div class="chart-col">
+          <div class="chart-pt-label">${s.played ? s.pts : ""}</div>
+          <div class="chart-bar-wrap">
+            <div class="chart-bar" style="height:${pct}%;background:${clr}"></div>
+          </div>
+          <div class="chart-opp-label">${m.opponent}</div>
+        </div>`;
+    }).join("");
+  }
 </script>
 
 </body>
