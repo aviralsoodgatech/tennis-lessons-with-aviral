@@ -570,6 +570,191 @@
       line-height: 1.2;
     }
 
+    /* ── COURT BUTTONS (score display) ── */
+    .court-btn {
+      flex: 1;
+      min-width: 0;
+      padding: 0.5rem 0.3rem;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: white;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .court-btn:hover   { border-color: #94a3b8; background: #f8fafc; }
+    .court-btn.win     { background: var(--avail-bg);   border-color: var(--available);   color: var(--available); }
+    .court-btn.loss    { background: var(--unavail-bg); border-color: var(--unavailable); color: var(--unavailable); }
+    .court-btn .cb-num { font-size: 0.62rem; color: var(--muted); display: block; }
+    .court-btn .cb-score { font-size: 0.65rem; display: block; margin-top: 1px; font-weight: 500; }
+
+    /* ── SCORE MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal-card {
+      background: white;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+      overflow: hidden;
+      animation: modalIn 0.2s ease;
+    }
+
+    @keyframes modalIn {
+      from { transform: scale(0.94) translateY(10px); opacity: 0; }
+      to   { transform: scale(1)    translateY(0);    opacity: 1; }
+    }
+
+    .modal-header {
+      background: var(--green);
+      color: white;
+      padding: 1.1rem 1.3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header-left .modal-court { font-size: 1rem; font-weight: 700; }
+    .modal-header-left .modal-match { font-size: 0.75rem; opacity: 0.8; margin-top: 1px; }
+
+    .modal-close {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .modal-close:hover { background: rgba(255,255,255,0.35); }
+
+    .modal-body { padding: 1.3rem; }
+
+    .team-labels {
+      display: grid;
+      grid-template-columns: 80px 1fr 20px 1fr;
+      gap: 0.4rem;
+      align-items: center;
+      margin-bottom: 0.5rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .team-labels span:nth-child(2) { text-align: center; color: var(--green); }
+    .team-labels span:nth-child(4) { text-align: center; }
+
+    .set-row {
+      display: grid;
+      grid-template-columns: 80px 1fr 20px 1fr;
+      gap: 0.4rem;
+      align-items: center;
+      margin-bottom: 0.6rem;
+    }
+
+    .set-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .set-row.locked .set-label { color: var(--muted); }
+
+    .score-input {
+      padding: 0.55rem 0.4rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      width: 100%;
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+
+    .score-input:focus { outline: none; border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(46,125,70,0.15); }
+    .score-input:disabled { background: #f8fafc; color: #cbd5e1; border-color: #e2e8f0; cursor: not-allowed; }
+
+    .set-dash { text-align: center; font-weight: 700; color: var(--muted); }
+
+    .set-row.locked .score-input { background: #f8fafc; }
+
+    .modal-result-bar {
+      margin-top: 1rem;
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: #f1f5f9;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+
+    .modal-result-bar.win  { background: var(--avail-bg);   color: var(--available); }
+    .modal-result-bar.loss { background: var(--unavail-bg); color: var(--unavailable); }
+    .modal-result-bar.incomplete { background: #fef3c7; color: var(--maybe); }
+
+    .modal-footer {
+      padding: 1rem 1.3rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0.7rem;
+      justify-content: flex-end;
+    }
+
+    .btn-clear {
+      padding: 0.55rem 1.2rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: white;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+
+    .btn-clear:hover { border-color: var(--unavailable); color: var(--unavailable); }
+
+    .btn-save {
+      padding: 0.55rem 1.4rem;
+      background: var(--green);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-save:hover { background: var(--green-mid); }
+
     /* ── TOAST ── */
     .toast {
       position: fixed;
@@ -715,6 +900,50 @@
 </main>
 
 <div class="toast" id="toast"></div>
+
+<!-- ── COURT SCORE MODAL ───────────────────────────────────── -->
+<div class="modal-overlay" id="courtModal" onclick="handleOverlayClick(event)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-court" id="modalCourtTitle">Court 1</div>
+        <div class="modal-match" id="modalMatchTitle">vs Opponent</div>
+      </div>
+      <button class="modal-close" onclick="closeCourtModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="team-labels">
+        <span></span>
+        <span>Cameron Glen</span>
+        <span></span>
+        <span>Opponent</span>
+      </div>
+      <div class="set-row" id="set1row">
+        <span class="set-label">Set 1</span>
+        <input class="score-input" id="s1u" type="number" min="0" max="99" placeholder="0" oninput="onScoreInput()">
+        <span class="set-dash">–</span>
+        <input class="score-input" id="s1t" type="number" min="0" max="99" placeholder="0" oninput="onScoreInput()">
+      </div>
+      <div class="set-row" id="set2row">
+        <span class="set-label">Set 2</span>
+        <input class="score-input" id="s2u" type="number" min="0" max="99" placeholder="0" oninput="onScoreInput()">
+        <span class="set-dash">–</span>
+        <input class="score-input" id="s2t" type="number" min="0" max="99" placeholder="0" oninput="onScoreInput()">
+      </div>
+      <div class="set-row locked" id="set3row">
+        <span class="set-label">Set 3</span>
+        <input class="score-input" id="s3u" type="number" min="0" max="99" placeholder="0" oninput="onScoreInput()" disabled>
+        <span class="set-dash">–</span>
+        <input class="score-input" id="s3t" type="number" min="0" max="99" placeholder="0" oninput="onScoreInput()" disabled>
+      </div>
+      <div class="modal-result-bar" id="modalResultBar">Enter scores above</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-clear" onclick="clearCourtScore()">Clear</button>
+      <button class="btn-save"  onclick="saveCourtScore()">Save</button>
+    </div>
+  </div>
+</div>
 
 <!-- ── FIREBASE SDK ───────────────────────────────────────── -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -896,12 +1125,115 @@
       playerRows + `<tr class="count-row"><td>Confirmed (✓)</td>${countCells}</tr>`;
   }
 
-  /* ─── WRITE: SCORES ─── */
-  function toggleCourt(mi, ci) {
-    const cur = getCourts(mi)[ci];
-    const next = cur === null ? "W" : cur === "W" ? "L" : null;
-    scoresRef.set({ [`match_${mi}`]: { [`c${ci}`]: next } }, { merge: true })
+  /* ─── COURT DATA HELPERS ─── */
+  function getCourtData(mi, ci) {
+    return (scoreData[`match_${mi}`] || {})[`c${ci}`] || null;
+  }
+
+  function courtResult(cData) {
+    if (!cData) return { result: null, sets: [], setsUs: 0, setsThem: 0, scoreLabel: null };
+    const parse = v => (v !== undefined && v !== "" && v !== null) ? parseInt(v) : NaN;
+    const s1u = parse(cData.s1u), s1t = parse(cData.s1t);
+    const s2u = parse(cData.s2u), s2t = parse(cData.s2t);
+    const s3u = parse(cData.s3u), s3t = parse(cData.s3t);
+    let setsUs = 0, setsThem = 0;
+    const sets = [];
+    if (!isNaN(s1u) && !isNaN(s1t)) { sets.push({u:s1u,t:s1t}); s1u>s1t ? setsUs++ : setsThem++; }
+    if (!isNaN(s2u) && !isNaN(s2t)) { sets.push({u:s2u,t:s2t}); s2u>s2t ? setsUs++ : setsThem++; }
+    if (!isNaN(s3u) && !isNaN(s3t)) { sets.push({u:s3u,t:s3t}); s3u>s3t ? setsUs++ : setsThem++; }
+    let result = null;
+    if (setsUs === 2)   result = "W";
+    if (setsThem === 2) result = "L";
+    const scoreLabel = sets.length ? sets.map(s => `${s.u}‑${s.t}`).join("  ") : null;
+    return { result, sets, setsUs, setsThem, scoreLabel };
+  }
+
+  function matchSummary(mi) {
+    const courts = [0,1,2,3,4].map(ci => courtResult(getCourtData(mi, ci)));
+    const played = courts.some(c => c.result !== null);
+    const wins   = courts.filter(c => c.result === "W").length;
+    const losses = courts.filter(c => c.result === "L").length;
+    return { courts, played, wins, losses, pts: wins };
+  }
+
+  /* ─── MODAL STATE ─── */
+  let modalMi = null, modalCi = null;
+
+  function openCourtModal(mi, ci) {
+    modalMi = mi; modalCi = ci;
+    const m    = MATCHES[mi];
+    const cData = getCourtData(mi, ci);
+    document.getElementById("modalCourtTitle").textContent = `Court ${ci + 1}`;
+    document.getElementById("modalMatchTitle").textContent = `Match ${mi+1} · vs ${m.opponent} · ${m.home ? "🏠 Home" : "✈️ Away"}`;
+    const fill = (id, val) => {
+      const el = document.getElementById(id);
+      el.value = (val !== undefined && val !== null && val !== "") ? val : "";
+    };
+    fill("s1u", cData?.s1u); fill("s1t", cData?.s1t);
+    fill("s2u", cData?.s2u); fill("s2t", cData?.s2t);
+    fill("s3u", cData?.s3u); fill("s3t", cData?.s3t);
+    updateModalState();
+    document.getElementById("courtModal").classList.add("open");
+  }
+
+  function closeCourtModal() {
+    document.getElementById("courtModal").classList.remove("open");
+    modalMi = null; modalCi = null;
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById("courtModal")) closeCourtModal();
+  }
+
+  function onScoreInput() { updateModalState(); }
+
+  function updateModalState() {
+    const parse = id => { const v = document.getElementById(id).value; return v !== "" ? parseInt(v) : NaN; };
+    const s1u = parse("s1u"), s1t = parse("s1t");
+    const s2u = parse("s2u"), s2t = parse("s2t");
+    // Unlock Set 3 only when Set 1 and Set 2 are split (1 set each)
+    const set1done = !isNaN(s1u) && !isNaN(s1t);
+    const set2done = !isNaN(s2u) && !isNaN(s2t);
+    const split    = set1done && set2done && ((s1u>s1t) !== (s2u>s2t));
+    const s3row    = document.getElementById("set3row");
+    const s3u_el   = document.getElementById("s3u");
+    const s3t_el   = document.getElementById("s3t");
+    s3row.classList.toggle("locked", !split);
+    s3u_el.disabled = !split;
+    s3t_el.disabled = !split;
+    if (!split) { s3u_el.value = ""; s3t_el.value = ""; }
+    // Compute live result
+    const s3u = parse("s3u"), s3t = parse("s3t");
+    let setsUs = 0, setsThem = 0;
+    if (set1done) s1u>s1t ? setsUs++ : setsThem++;
+    if (set2done) s2u>s2t ? setsUs++ : setsThem++;
+    if (!isNaN(s3u) && !isNaN(s3t)) s3u>s3t ? setsUs++ : setsThem++;
+    const bar = document.getElementById("modalResultBar");
+    if (!set1done && !set2done) {
+      bar.className = "modal-result-bar"; bar.textContent = "Enter scores above";
+    } else if (setsUs === 2) {
+      bar.className = "modal-result-bar win"; bar.textContent = `WIN  (${setsUs}–${setsThem} sets)`;
+    } else if (setsThem === 2) {
+      bar.className = "modal-result-bar loss"; bar.textContent = `LOSS  (${setsUs}–${setsThem} sets)`;
+    } else {
+      bar.className = "modal-result-bar incomplete"; bar.textContent = `${setsUs}–${setsThem} sets — match in progress`;
+    }
+  }
+
+  function saveCourtScore() {
+    if (modalMi === null) return;
+    const val = id => { const v = document.getElementById(id).value; return v !== "" ? parseInt(v) : null; };
+    const payload = { s1u: val("s1u"), s1t: val("s1t"), s2u: val("s2u"), s2t: val("s2t"), s3u: val("s3u"), s3t: val("s3t") };
+    scoresRef.set({ [`match_${modalMi}`]: { [`c${modalCi}`]: payload } }, { merge: true })
+      .then(() => { showToast("Score saved!"); closeCourtModal(); })
       .catch(() => showToast("Error saving — check connection."));
+  }
+
+  function clearCourtScore() {
+    if (modalMi === null) return;
+    scoresRef.set({ [`match_${modalMi}`]: { [`c${modalCi}`]: null } }, { merge: true })
+      .then(() => { showToast("Score cleared."); closeCourtModal(); })
+      .catch(() => showToast("Error — check connection."));
   }
 
   /* ─── RENDER: SCORES ─── */
@@ -932,9 +1264,13 @@
         else                        { resultClass="result-tie";  badgeClass="badge-tie";  scoreText=`${s.wins}–${s.losses}`; resultLabel="TIE"; }
       }
       const courtBtns = s.courts.map((c, ci) => {
-        const cls = c === "W" ? "win" : c === "L" ? "loss" : "";
-        const lbl = c === "W" ? "W"  : c === "L" ? "L"  : `C${ci+1}`;
-        return `<button class="court-btn ${cls}" onclick="toggleCourt(${i},${ci})" title="Court ${ci+1}">${lbl}</button>`;
+        const cls = c.result === "W" ? "win" : c.result === "L" ? "loss" : "";
+        return `<button class="court-btn ${cls}" onclick="openCourtModal(${i},${ci})" title="Click to enter score">
+          <span class="cb-num">Court ${ci+1}</span>
+          ${c.scoreLabel
+            ? `<span class="cb-score">${c.scoreLabel}</span>`
+            : `<span class="cb-score" style="color:#94a3b8">tap to enter</span>`}
+        </button>`;
       }).join("");
       return `
         <div class="score-card ${resultClass}">
@@ -949,7 +1285,7 @@
               ${resultLabel ? `<span class="sc-result-label">${resultLabel}</span>` : ""}
             </div>
           </div>
-          <div class="court-label">Courts (tap to cycle: blank → W → L → blank)</div>
+          <div class="court-label">Click a court to enter set scores</div>
           <div class="courts-row">${courtBtns}</div>
         </div>`;
     }).join("");
