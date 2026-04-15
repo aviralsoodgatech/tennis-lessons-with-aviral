@@ -716,9 +716,13 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- ── FIREBASE SDK ───────────────────────────────────────── -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
 <!-- ── SCRIPT ─────────────────────────────────────────────── -->
 <script>
-  /* ─── DATA ─── */
+  /* ─── CONSTANTS ─── */
   const PLAYERS = [
     "Don (Captain)", "Kent", "Steve", "Darryn", "Carlos", "Barry",
     "Max", "Dimitri", "George", "Buddy", "Rex", "Aviral"
@@ -737,17 +741,35 @@
     { label: "Jun 20", full: "Sat, Jun 20, 2026", opponent: "Smyrna",        home: false },
   ];
 
-  const STORAGE_KEY  = "cameronGlen_avail_2026";
-  const PLAYER_KEY   = "cameronGlen_lastPlayer";
+  const PLAYER_KEY = "cameronGlen_lastPlayer";
 
-  /* ─── STORAGE HELPERS ─── */
-  function load()      { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; } }
-  function persist(d)  { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+  /* ─── FIREBASE INIT ─── */
+  const firebaseConfig = {
+    apiKey:            "AIzaSyC4bNsbNmlkm3tScKiRxDOF4_1bzihe7h0",
+    authDomain:        "cameron-glen-tennis-bd64e.firebaseapp.com",
+    projectId:         "cameron-glen-tennis-bd64e",
+    storageBucket:     "cameron-glen-tennis-bd64e.firebasestorage.app",
+    messagingSenderId: "1087130445141",
+    appId:             "1:1087130445141:web:5d371f0f106d33512fbbdc"
+  };
 
-  function counts(data, mi) {
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  const availRef  = db.collection("season2026").doc("availability");
+  const scoresRef = db.collection("season2026").doc("scores");
+
+  /* ─── IN-MEMORY STATE (populated by Firestore listeners) ─── */
+  let availData = {};
+  let scoreData = {};
+
+  /* ─── HELPERS ─── */
+  function escHtml(s) { return s.replace(/'/g, "\\'"); }
+
+  function counts(mi) {
     let a = 0, n = 0, u = 0, blank = 0;
     PLAYERS.forEach(p => {
-      const s = (data[p] || {})[mi];
+      const s = (availData[p] || {})[mi];
       if      (s === "yes")   a++;
       else if (s === "no")    u++;
       else if (s === "maybe") n++;
@@ -756,12 +778,23 @@
     return { avail: a, unavail: u, maybe: n, none: blank };
   }
 
-  /* ─── SCHEDULE CARDS ─── */
+  function getCourts(mi) {
+    const m = scoreData[`match_${mi}`] || {};
+    return [0,1,2,3,4].map(ci => m[`c${ci}`] || null);
+  }
+
+  function matchSummary(mi) {
+    const courts = getCourts(mi);
+    const played = courts.some(c => c !== null);
+    const wins   = courts.filter(c => c === "W").length;
+    const losses = courts.filter(c => c === "L").length;
+    return { courts, played, wins, losses, pts: wins };
+  }
+
+  /* ─── RENDER: SCHEDULE CARDS ─── */
   function renderSchedule() {
-    const data = loadData();
-    const grid = document.getElementById("scheduleGrid");
-    grid.innerHTML = MATCHES.map((m, i) => {
-      const c   = counts(data, i);
+    document.getElementById("scheduleGrid").innerHTML = MATCHES.map((m, i) => {
+      const c   = counts(i);
       const pct = Math.min((c.avail / 12) * 100, 100);
       const fillColor = c.avail >= 10 ? "var(--available)" : c.avail >= 7 ? "var(--maybe)" : "var(--unavailable)";
       return `
@@ -778,25 +811,24 @@
           </div>
           <div class="avail-bar"><div class="avail-fill" style="width:${pct}%;background:${fillColor}"></div></div>
           <div class="avail-count-row">
-            <span class="mini-badge mb-avail"  title="Available">✓ ${c.avail}</span>
-            <span class="mini-badge mb-maybe"  title="Maybe">? ${c.maybe}</span>
-            <span class="mini-badge mb-no"     title="Unavailable">✗ ${c.unavail}</span>
+            <span class="mini-badge mb-avail" title="Available">✓ ${c.avail}</span>
+            <span class="mini-badge mb-maybe" title="Maybe">? ${c.maybe}</span>
+            <span class="mini-badge mb-no"    title="Unavailable">✗ ${c.unavail}</span>
             ${c.none ? `<span class="mini-badge mb-none" title="Not set">· ${c.none}</span>` : ""}
           </div>
         </div>`;
     }).join("");
   }
 
-  /* ─── AVAILABILITY FORM ─── */
+  /* ─── RENDER: AVAILABILITY FORM ─── */
   function renderForm() {
-    const player = document.getElementById("playerSelect").value;
+    const player    = document.getElementById("playerSelect").value;
     const container = document.getElementById("availabilityRows");
     if (!player) {
       container.innerHTML = `<p class="empty-hint">Select your name above to mark your availability for each match.</p>`;
       return;
     }
-    const data   = loadData();
-    const pData  = data[player] || {};
+    const pData = availData[player] || {};
     container.innerHTML = `<div class="avail-rows">${
       MATCHES.map((m, i) => {
         const s = pData[i] || "";
@@ -807,40 +839,30 @@
               <div class="row-sub">${m.full} &nbsp;·&nbsp; ${m.home ? "🏠 Home" : "✈️ Away"}</div>
             </div>
             <div class="toggle-group">
-              <button class="tgl yes   ${s === 'yes'   ? 'active' : ''}" onclick="setStatus('${escHtml(player)}',${i},'yes')">✓&nbsp;Yes</button>
-              <button class="tgl maybe ${s === 'maybe' ? 'active' : ''}" onclick="setStatus('${escHtml(player)}',${i},'maybe')">?&nbsp;Maybe</button>
-              <button class="tgl no    ${s === 'no'    ? 'active' : ''}" onclick="setStatus('${escHtml(player)}',${i},'no')">✗&nbsp;No</button>
+              <button class="tgl yes   ${s==='yes'   ?'active':''}" onclick="setStatus('${escHtml(player)}',${i},'yes')">✓&nbsp;Yes</button>
+              <button class="tgl maybe ${s==='maybe' ?'active':''}" onclick="setStatus('${escHtml(player)}',${i},'maybe')">?&nbsp;Maybe</button>
+              <button class="tgl no    ${s==='no'    ?'active':''}" onclick="setStatus('${escHtml(player)}',${i},'no')">✗&nbsp;No</button>
             </div>
           </div>`;
       }).join("")
     }</div>`;
   }
 
-  function escHtml(s) { return s.replace(/'/g, "\\'"); }
-
+  /* ─── WRITE: AVAILABILITY ─── */
   function setStatus(player, mi, status) {
-    const data = load();
-    if (!data[player]) data[player] = {};
-    data[player][mi] = status;
-    persist(data);
-    renderForm();
-    renderSchedule();
-    renderSummary();
+    availRef.set({ [player]: { [mi]: status } }, { merge: true })
+      .then(() => showToast(`Saved!`))
+      .catch(() => showToast("Error saving — check connection."));
   }
-
-  function loadData() { return load(); }
 
   function saveAvailability() {
     const player = document.getElementById("playerSelect").value;
     if (!player) { showToast("Please select your name first."); return; }
-    showToast(`Saved for ${player}!`);
+    showToast(`Availability saved for ${player}!`);
   }
 
-  /* ─── SUMMARY TABLE ─── */
+  /* ─── RENDER: SUMMARY TABLE ─── */
   function renderSummary() {
-    const data = load();
-
-    // Header
     document.getElementById("summaryHead").innerHTML = `
       <tr>
         <th>Player</th>
@@ -852,102 +874,47 @@
           </th>`).join("")}
       </tr>`;
 
-    // Player rows
     const playerRows = PLAYERS.map(p => {
-      const pd = data[p] || {};
+      const pd    = availData[p] || {};
       const cells = MATCHES.map((_, i) => {
         const s = pd[i];
-        if (s === "yes")   return `<td><span class="status-cell sc-avail"  title="Available">✓</span></td>`;
-        if (s === "no")    return `<td><span class="status-cell sc-no"     title="Unavailable">✗</span></td>`;
-        if (s === "maybe") return `<td><span class="status-cell sc-maybe"  title="Maybe">?</span></td>`;
-        return             `<td><span class="status-cell sc-none"   title="Not set">·</span></td>`;
+        if (s === "yes")   return `<td><span class="status-cell sc-avail" title="Available">✓</span></td>`;
+        if (s === "no")    return `<td><span class="status-cell sc-no"    title="Unavailable">✗</span></td>`;
+        if (s === "maybe") return `<td><span class="status-cell sc-maybe" title="Maybe">?</span></td>`;
+        return                    `<td><span class="status-cell sc-none"  title="Not set">·</span></td>`;
       }).join("");
       return `<tr><td>${p}</td>${cells}</tr>`;
     }).join("");
 
-    // Count row
     const countCells = MATCHES.map((_, i) => {
-      const c   = counts(data, i);
+      const c   = counts(i);
       const cls = c.avail >= 10 ? "cnt-ok" : c.avail >= 7 ? "cnt-warn" : c.avail > 0 ? "cnt-low" : "cnt-none";
-      return `<td class="${cls}">${c.avail}<span class="need-label">${c.avail >= 10 ? "Ready ✓" : `Need ${10 - c.avail} more`}</span></td>`;
+      return `<td class="${cls}">${c.avail}<span class="need-label">${c.avail >= 10 ? "Ready ✓" : `Need ${10-c.avail} more`}</span></td>`;
     }).join("");
 
     document.getElementById("summaryBody").innerHTML =
       playerRows + `<tr class="count-row"><td>Confirmed (✓)</td>${countCells}</tr>`;
   }
 
-  /* ─── TOAST ─── */
-  let toastTimer;
-  function showToast(msg) {
-    const t = document.getElementById("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 3000);
-  }
-
-  /* ─── INIT ─── */
-  (function init() {
-    const sel = document.getElementById("playerSelect");
-    PLAYERS.forEach(p => {
-      const o = document.createElement("option");
-      o.value = o.textContent = p;
-      sel.appendChild(o);
-    });
-
-    const last = localStorage.getItem(PLAYER_KEY);
-    if (last && PLAYERS.includes(last)) sel.value = last;
-
-    sel.addEventListener("change", () => {
-      localStorage.setItem(PLAYER_KEY, sel.value);
-      renderForm();
-    });
-
-    renderSchedule();
-    renderForm();
-    renderSummary();
-    renderScores();
-  })();
-
-  /* ─── SCORES ─── */
-  const SCORES_KEY = "cameronGlen_scores_2026";
-
-  function loadScores() {
-    try { return JSON.parse(localStorage.getItem(SCORES_KEY)) || {}; } catch { return {}; }
-  }
-  function persistScores(d) { localStorage.setItem(SCORES_KEY, JSON.stringify(d)); }
-
+  /* ─── WRITE: SCORES ─── */
   function toggleCourt(mi, ci) {
-    const data = loadScores();
-    if (!data[mi]) data[mi] = [null, null, null, null, null];
-    const cur = data[mi][ci];
-    data[mi][ci] = cur === null ? "W" : cur === "W" ? "L" : null;
-    persistScores(data);
-    renderScores();
+    const cur = getCourts(mi)[ci];
+    const next = cur === null ? "W" : cur === "W" ? "L" : null;
+    scoresRef.set({ [`match_${mi}`]: { [`c${ci}`]: next } }, { merge: true })
+      .catch(() => showToast("Error saving — check connection."));
   }
 
-  function matchSummary(courts) {
-    if (!courts) return { pts: 0, possible: 0, wins: 0, losses: 0, played: false };
-    const played = courts.some(c => c !== null);
-    const wins   = courts.filter(c => c === "W").length;
-    const losses = courts.filter(c => c === "L").length;
-    const possible = courts.filter(c => c !== null).length;
-    return { pts: wins, possible, wins, losses, played };
-  }
-
+  /* ─── RENDER: SCORES ─── */
   function renderScores() {
-    const data = loadScores();
-
-    /* ── season totals ── */
     let totalPts = 0, totalPossible = 0, matchWins = 0, matchLosses = 0, matchesPlayed = 0;
     MATCHES.forEach((_, i) => {
-      const s = matchSummary(data[i]);
+      const s = matchSummary(i);
       if (s.played) {
         totalPts      += s.pts;
         totalPossible += 5;
         matchesPlayed++;
-        if (s.wins > s.losses)       matchWins++;
-        else if (s.losses > s.wins)  matchLosses++;
+        if (s.wins > s.losses)      matchWins++;
+        else if (s.losses > s.wins) matchLosses++;
       }
     });
 
@@ -956,23 +923,19 @@
     document.getElementById("statRecord").textContent    = matchesPlayed ? `${matchWins}–${matchLosses}` : "—";
     document.getElementById("statAvg").textContent       = matchesPlayed ? (totalPts / matchesPlayed).toFixed(1) : "—";
 
-    /* ── score cards ── */
     document.getElementById("scoreCards").innerHTML = MATCHES.map((m, i) => {
-      const courts = data[i] || [null, null, null, null, null];
-      const s = matchSummary(courts);
+      const s = matchSummary(i);
       let resultClass = "", badgeClass = "badge-pending", scoreText = "Pending", resultLabel = "";
       if (s.played) {
-        if (s.wins > s.losses)      { resultClass = "result-win";  badgeClass = "badge-win";  scoreText = `${s.wins}–${s.losses}`; resultLabel = "WIN"; }
-        else if (s.losses > s.wins) { resultClass = "result-loss"; badgeClass = "badge-loss"; scoreText = `${s.wins}–${s.losses}`; resultLabel = "LOSS"; }
-        else                        { resultClass = "result-tie";  badgeClass = "badge-tie";  scoreText = `${s.wins}–${s.losses}`; resultLabel = "TIE"; }
+        if (s.wins > s.losses)      { resultClass="result-win";  badgeClass="badge-win";  scoreText=`${s.wins}–${s.losses}`; resultLabel="WIN"; }
+        else if (s.losses > s.wins) { resultClass="result-loss"; badgeClass="badge-loss"; scoreText=`${s.wins}–${s.losses}`; resultLabel="LOSS"; }
+        else                        { resultClass="result-tie";  badgeClass="badge-tie";  scoreText=`${s.wins}–${s.losses}`; resultLabel="TIE"; }
       }
-
-      const courtBtns = courts.map((c, ci) => {
+      const courtBtns = s.courts.map((c, ci) => {
         const cls = c === "W" ? "win" : c === "L" ? "loss" : "";
-        const lbl = c === "W" ? "W" : c === "L" ? "L" : `C${ci+1}`;
+        const lbl = c === "W" ? "W"  : c === "L" ? "L"  : `C${ci+1}`;
         return `<button class="court-btn ${cls}" onclick="toggleCourt(${i},${ci})" title="Court ${ci+1}">${lbl}</button>`;
       }).join("");
-
       return `
         <div class="score-card ${resultClass}">
           <div class="sc-header">
@@ -991,14 +954,10 @@
         </div>`;
     }).join("");
 
-    /* ── bar chart ── */
     document.getElementById("chartBars").innerHTML = MATCHES.map((m, i) => {
-      const s   = matchSummary(data[i]);
+      const s   = matchSummary(i);
       const pct = s.played ? (s.pts / 5) * 100 : 0;
-      const clr = !s.played ? "#e2e8f0"
-                : s.pts >= 4 ? "var(--available)"
-                : s.pts >= 3 ? "var(--maybe)"
-                : "var(--unavailable)";
+      const clr = !s.played ? "#e2e8f0" : s.pts >= 4 ? "var(--available)" : s.pts >= 3 ? "var(--maybe)" : "var(--unavailable)";
       return `
         <div class="chart-col">
           <div class="chart-pt-label">${s.played ? s.pts : ""}</div>
@@ -1009,6 +968,47 @@
         </div>`;
     }).join("");
   }
+
+  /* ─── TOAST ─── */
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3000);
+  }
+
+  /* ─── INIT ─── */
+  (function init() {
+    // Populate player dropdown
+    const sel = document.getElementById("playerSelect");
+    PLAYERS.forEach(p => {
+      const o = document.createElement("option");
+      o.value = o.textContent = p;
+      sel.appendChild(o);
+    });
+    const last = localStorage.getItem(PLAYER_KEY);
+    if (last && PLAYERS.includes(last)) sel.value = last;
+    sel.addEventListener("change", () => {
+      localStorage.setItem(PLAYER_KEY, sel.value);
+      renderForm();
+    });
+
+    // Real-time listener: availability
+    availRef.onSnapshot(snap => {
+      availData = snap.exists ? snap.data() : {};
+      renderSchedule();
+      renderForm();
+      renderSummary();
+    }, () => showToast("Connection error — retrying…"));
+
+    // Real-time listener: scores
+    scoresRef.onSnapshot(snap => {
+      scoreData = snap.exists ? snap.data() : {};
+      renderScores();
+    }, () => showToast("Connection error — retrying…"));
+  })();
 </script>
 
 </body>
