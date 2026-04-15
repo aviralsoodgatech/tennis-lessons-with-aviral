@@ -677,68 +677,68 @@
       </div>
       <div class="booking-wrapper">
 
-        <form id="bookingForm">
+        <form id="bookingForm" action="https://formspree.io/f/xgorvjzw" method="POST">
           <div class="form-row">
             <div class="form-group">
               <label for="firstName">First Name</label>
-              <input type="text" id="firstName" required placeholder="Your first name">
+              <input type="text" id="firstName" name="First Name" required placeholder="Your first name">
             </div>
             <div class="form-group">
               <label for="lastName">Last Name</label>
-              <input type="text" id="lastName" required placeholder="Your last name">
+              <input type="text" id="lastName" name="Last Name" required placeholder="Your last name">
             </div>
           </div>
 
           <div class="form-row">
             <div class="form-group">
               <label for="email">Email</label>
-              <input type="email" id="email" required placeholder="you@email.com">
+              <input type="email" id="email" name="Email" required placeholder="you@email.com">
             </div>
             <div class="form-group">
               <label for="phone">Phone</label>
-              <input type="tel" id="phone" placeholder="(555) 123-4567">
+              <input type="tel" id="phone" name="Phone" placeholder="(555) 123-4567">
             </div>
           </div>
 
           <div class="form-group">
             <label for="lessonType">Lesson Type</label>
-            <select id="lessonType" required>
+            <select id="lessonType" name="Lesson Type" required>
               <option value="" disabled selected>Choose a lesson type...</option>
-              <option value="single">Single Lesson — $50</option>
-              <option value="pack5">5-Lesson Pack — $200</option>
-              <option value="group">Group Lesson — $30/person</option>
+              <option value="Single Lesson — $50">Single Lesson — $50</option>
+              <option value="5-Lesson Pack — $200">5-Lesson Pack — $200</option>
+              <option value="Group Lesson — $30/person">Group Lesson — $30/person</option>
             </select>
           </div>
 
           <div class="form-row">
             <div class="form-group">
               <label for="prefDate">Preferred Date</label>
-              <input type="date" id="prefDate" required>
+              <input type="date" id="prefDate" name="Preferred Date" required>
             </div>
             <div class="form-group">
               <label for="prefTime">Preferred Time</label>
-              <select id="prefTime" required>
+              <select id="prefTime" name="Preferred Time" required>
                 <option value="" disabled selected>Select a time...</option>
-                <option value="morning">Morning (8am – 12pm)</option>
-                <option value="afternoon">Afternoon (12pm – 4pm)</option>
-                <option value="evening">Evening (4pm – 7pm)</option>
+                <option value="Morning (8am – 12pm)">Morning (8am – 12pm)</option>
+                <option value="Afternoon (12pm – 4pm)">Afternoon (12pm – 4pm)</option>
+                <option value="Evening (4pm – 7pm)">Evening (4pm – 7pm)</option>
               </select>
             </div>
           </div>
 
           <div class="form-group">
             <label for="experience">Your Experience Level</label>
-            <select id="experience">
-              <option value="beginner">Beginner — Never played before</option>
-              <option value="casual">Casual — I play for fun sometimes</option>
-              <option value="intermediate">Intermediate — I play regularly</option>
-              <option value="advanced">Advanced — I compete / played competitively</option>
+            <select id="experience" name="Experience Level">
+              <option value="Beginner — Never played before">Beginner — Never played before</option>
+              <option value="Casual — I play for fun sometimes">Casual — I play for fun sometimes</option>
+              <option value="Intermediate — I play regularly">Intermediate — I play regularly</option>
+              <option value="Advanced — I compete / played competitively">Advanced — I compete / played competitively</option>
             </select>
           </div>
 
           <div class="form-group">
             <label for="message">Anything else I should know?</label>
-            <textarea id="message" placeholder="Goals, injuries, questions — anything helps!"></textarea>
+            <textarea id="message" name="Message" placeholder="Goals, injuries, questions — anything helps!"></textarea>
           </div>
 
           <div class="form-submit">
@@ -765,12 +765,32 @@
   </footer>
 
   <script>
-    // Handle form submission
-    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+    // Handle form submission via Formspree
+    document.getElementById('bookingForm').addEventListener('submit', async function(e) {
       e.preventDefault();
-      // Hide form, show success message
-      this.style.display = 'none';
-      document.getElementById('formSuccess').style.display = 'block';
+      const form = this;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      submitBtn.textContent = 'Sending...';
+      submitBtn.disabled = true;
+
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (response.ok) {
+          form.style.display = 'none';
+          document.getElementById('formSuccess').style.display = 'block';
+        } else {
+          throw new Error('Form submission failed');
+        }
+      } catch (error) {
+        submitBtn.textContent = 'Send Booking Request';
+        submitBtn.disabled = false;
+        alert('Oops! Something went wrong. Please try again or email aviral.sood.gatech@gmail.com directly.');
+      }
     });
 
     // Close mobile menu when a link is clicked
